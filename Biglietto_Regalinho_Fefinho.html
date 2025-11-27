@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biglietto Interattivo - Laurea & Surprise</title>
+  <style>
+    :root{
+      --card-bg: #ffffff;
+      --accent: #b13b7a;
+      --accent-2: #ffd1e0;
+      --warm-1: #ffd9c2;
+      --warm-2: #ffb7a8;
+      --max-width: 720px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;padding:18px;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(160deg,#f6f9ff 0%, #fff7fb 50%, #fff 100%);
+      min-height:100vh;display:flex;align-items:center;justify-content:center;
+    }
+    .wrap{width:100%;max-width:var(--max-width);}
+    .card{
+      background:var(--card-bg);
+      border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(10,10,30,0.08);
+      text-align:center;margin:0 auto;overflow:hidden;
+    }
+    h1{margin:6px 0 8px;font-size:20px}
+    p{margin:8px 0;color:#333}
+    .btn{display:inline-block;padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--accent),#ff6b9b);color:white;font-weight:600;font-size:16px;cursor:pointer;width:100%;max-width:400px}
+    .btn.secondary{background:transparent;color:var(--accent);border:2px solid rgba(177,59,122,0.12)}
+    .hidden{display:none}
+    img.centered{max-width:120px;border-radius:12px;display:block;margin:12px auto}
+
+    /* PROGRESSION INDICATOR */
+    .meter{margin:12px auto;position:relative;height:48px;max-width:360px}
+    .meter-track{height:8px;background:#eee;border-radius:999px;position:relative}
+    .meter-thumb{position:absolute;top:-18px;left:0;transition:left 700ms cubic-bezier(.2,.9,.2,1);width:56px;height:56px;border-radius:10px;overflow:hidden;border:4px solid white;box-shadow:0 6px 20px rgba(0,0,0,0.12)}
+    .meter-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .meter-labels{display:flex;justify-content:space-between;font-size:12px;margin-top:6px;color:#666}
+
+    /* ICONS BACKGROUND (page 2) */
+    .floating-layer{position:relative;height:260px;overflow:hidden}
+    .icon{position:absolute;font-size:22px;opacity:0.95}
+    @keyframes floatA{0%{transform:translateY(-10vh) rotate(0)}50%{transform:translateY(10vh) rotate(10deg)}100%{transform:translateY(-10vh) rotate(0)}}
+    @keyframes floatB{0%{transform:translateY(10vh) rotate(0)}50%{transform:translateY(-8vh) rotate(-8deg)}100%{transform:translateY(10vh) rotate(0)}}
+
+    /* Game buttons */
+    .choices{display:flex;gap:10px;justify-content:center;margin-top:12px}
+    .choice{flex:1;padding:14px;border-radius:12px;background:#f4f4f6;border:2px solid #eee;font-weight:700;cursor:pointer}
+    .choice.disabled{opacity:0.45;cursor:not-allowed;background:#efefef}
+    .choice.rainbow{background:linear-gradient(90deg,#ff9a9e,#fad0c4,#ffd1ff);box-shadow:0 8px 24px rgba(255,150,200,0.18)}
+
+    /* gift page */
+    .gifts-bg{position:relative;min-height:260px;padding:24px;border-radius:12px;background:linear-gradient(180deg,#fff 0%, #fffef8 100%);overflow:hidden}
+    .gift{position:absolute;width:56px;height:56px;border-radius:12px;background:#fff;border:2px solid #f1c1d6;display:flex;align-items:center;justify-content:center;font-size:22px}
+    @keyframes jump{0%{transform:translateY(0)}50%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+    .fireworks{position:absolute;inset:0;pointer-events:none}
+
+    /* ticket look */
+    .ticket{display:block;margin:14px auto;padding:14px;border-radius:12px;border:1px dashed rgba(0,0,0,0.08);max-width:420px;background:linear-gradient(180deg,#fffafa,#fffdf8)}
+    .ticket .row{display:flex;justify-content:space-between;align-items:center}
+    .muted{color:#666;font-size:14px}
+
+    /* small responsive tweaks */
+    @media(min-width:900px){body{background:linear-gradient(160deg,#eef6ff,#fff7fb)} .card{padding:30px}}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="intro">
+      <h1>🎓 Congratulaziooooniiii!</h1>
+      <p>Ma quanto ti senti felice da 1 a <strong>Dottoressa Semolina</strong>???</p>
+      <div class="centered" style="font-size:64px;">🦉</div>
+
+      <div class="meter" aria-hidden>
+        <div class="meter-track"></div>
+        <!-- meter removed image --><div class="meter-thumb" id="meterThumb" style="left:0%"><div style="font-size:40px;">🦉</div></div>
+        <div class="meter-labels"><span>1</span><span>5</span><span>10</span></div>
+      </div>
+
+      <button class="btn" id="btnDottoressa">Dottoressa Semolina</button>
+      <div style="height:10px"></div>
+      <button class="btn secondary" id="startGame">Vamos al regalo</button>
+    </div>
+
+    <div class="card hidden" id="pageGame">
+      <h1>🎉 Facciamo un gioco... </h1>
+      <p>purtroppo hai deciso di uscire con me troppo tardi e non sono riuscito a scansare il Mozambico per la tua laurea 😅<br>Ma un regalo speciale te lo meriti lo stesso... faticando un minimo ❤️</p>
+      <div class="floating-layer" id="floating"></div>
+
+      <div style="margin-top:10px">Vediamo quanto ci metti a indovinare dove si trova</div>
+      <div class="choices" id="choices">
+        <div class="choice" data-id="1">1</div>
+        <div class="choice" data-id="2">2</div>
+        <div class="choice" data-id="3">3</div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="feedback">
+      <h1 id="fbTitle">Ops</h1>
+      <p id="fbText">Testo</p>
+      <button class="btn secondary" id="goBack">Indietro</button>
+    </div>
+
+    <div class="card hidden" id="fakePrize">
+      <h1>🎊 HAI VINTOOOOO </h1>
+      <div class="gifts-bg" id="giftsBg"></div>
+      <p style="margin-top:10px;font-weight:700">Hai vinto un mega buono regalo da <strong>150 €</strong> spendibile in tutte le farmacie di Genzano Romano</p>
+      
+      <button class="btn" id="redeem">Riscatta sto buono</button>
+    </div>
+
+    <div class="card hidden" id="revealWarm1">
+      <h1 style="color:#5b2a37">✨ Aspetta...</h1>
+      <p style="color:#5b2a37">Ma te pare un buono per una farmacia? Piuttosto un bel buono per andarcene in un posto freddo dove possiamo starcene abbracciati per riscaldarci... tipo Nord Italia? o forse poco più su!</p>
+<button class="btn" id="doveBtn">Dove?</button>
+</div>
+
+
+<div class="card hidden" id="revealWarm2">
+<h1 style="color:#5b2a37">🎄tipo... </h1>
+<p style="color:#5b2a37">Un posto che magari non sia solo freddo ma che scaldi il cuore con qualche bel mercatino di natale in centro....</p>
+<button class="btn" id="siDove">Si........ ma dove??</button>
+</div>
+
+
+<div class="card hidden" id="revealWarm3">
+<h1 style="color:#5b2a37">🏞️ Piccolo indizio</h1>
+<p style="color:#5b2a37">magari con un bel lago dove fare qualche passeggiatina... montagne sullo sfondo...</p>
+<button class="btn" id="quasiBtn">Dai ci siamo quasi...</button>
+</div>
+
+
+<div class="card hidden" id="revealWarm4">
+<h1 style="color:#5b2a37">🎶 Un po' di experience 🎶</h1>
+<p style="color:#5b2a37">lo sai che ci metterei anche? Un bel concertino intimo, di quelli che scaldano l'anima</p>
+<button class="btn" id="pointBtn">Andiamo al punto va</button>
+</div>
+
+
+<!-- final ticket page -->
+<div class="card hidden" id="finalTicket">
+<h1 style="color:#633044">🎫 20,21,22 Dic ti tieni libera? </h1>
+<div class="ticket">
+<div class="row" style="gap:12px;align-items:center">
+<div style="flex:1;text-align:left">
+<div class="muted">Partenza</div>
+<div style="font-weight:800">Roma, Termini 🚆</div>
+</div>
+<div style="flex:1;text-align:right">
+<div class="muted">Arrivo</div>
+<div style="font-weight:800">Concerto Brunori Sas</div>
+</div>
+</div>
+<div style="height:8px"></div>
+<div class="row" style="align-items:center">
+<div style="flex:1"><div class="muted">Data</div><div>20,21,22 Dic</div></div>
+<div style="flex:1;text-align:right"><div class="muted">Posto</div><div>Lugano, Svizzera</div></div>
+</div>
+</div>
+<p style="margin-top:12px;color:#6a4954">Vivere è come volare ci si può riuscire soltanto poggiando su cose leggere ❤️</p>
+<p style="margin-top:4px;color:#6a4954;font-style:italic;">Tuo, Fefinho ❤️</p>
+</div>
+
+        </div> <!-- chiusura wrap o eventuali div -->
+<script>
+// Simple navigation
+const show=id=>{document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});};
+
+// Intro buttons
+const meterThumb=document.getElementById('meterThumb');
+document.getElementById('btnDottoressa').addEventListener('click',()=>{meterThumb.style.left='85%';setTimeout(()=>show('pageGame'),900);});
+document.getElementById('startGame').addEventListener('click',()=>show('pageGame'));
+
+// Floating icons
+const floating=document.getElementById('floating');
+const icons=['🇨🇭','🇮🇹','🇫🇷','🇩🇪','🎤','🎄','🏔️','🏠','🎶','🎟️','🎁'];
+for(let i=0;i<22;i++){const el=document.createElement('div');el.className='icon';el.textContent=icons[i%icons.length];el.style.left=(Math.random()*85)+'%';el.style.top=(Math.random()*85)+'%';el.style.fontSize=(14+Math.random()*28)+'px';el.style.animation=(Math.random()>0.5?'floatA ':'floatB ')+(6+Math.random()*8)+'s ease-in-out infinite';floating.appendChild(el);} 
+
+// Game
+const choices=document.querySelectorAll('.choice');
+const fb=document.getElementById('feedback');
+const fbText=document.getElementById('fbText');
+const goBack=document.getElementById('goBack');
+let disabled=new Set();let attempts=0;
+function disableChoice(id){disabled.add(id);choices.forEach(c=>{if(c.dataset.id==id)c.classList.add('disabled');});}
+choices.forEach(c=>{c.addEventListener('click',()=>{const id=c.dataset.id;if(disabled.has(id))return;attempts++;if(attempts<3){fb.dataset.chosen=id;fbText.textContent=attempts===1?"Nope, direi scelta sbagliata… certo è il primo tentativo ed è anche la tua laurea... ti concedo un secondo tentativo a due scelte va":"Non ci credo (o forse si un po me lo aspettavo) manco questo hai preso... vediamo se con una scelta sola te la cavi";show('feedback');}else{disableChoice(id);setTimeout(()=>show('fakePrize'),400);}});});
+
+goBack.addEventListener('click',()=>{const ch=fb.dataset.chosen;if(ch)disableChoice(ch);const left=[...choices].filter(c=>!c.classList.contains('disabled'));if(left.length===1)left[0].classList.add('rainbow');show('pageGame');});
+
+// Fake prize
+const giftsBg=document.getElementById('giftsBg');
+for(let i=0;i<12;i++){const g=document.createElement('div');g.className='gift';g.style.left=(Math.random()*80)+'%';g.style.top=(Math.random()*80)+'%';g.style.animation='jump '+(1+Math.random()*1.4)+'s ease-in-out '+(Math.random()*1.2)+'s infinite';g.textContent='🎁';giftsBg.appendChild(g);} 
+
+document.getElementById('redeem').addEventListener('click',()=>{show('revealWarm1');document.body.style.background='linear-gradient(160deg,var(--warm-1),var(--warm-2))';});
+
+// Reveal chain
+['doveBtn','siDove','quasiBtn','pointBtn'].forEach((id,i)=>{const next=['revealWarm2','revealWarm3','revealWarm4','finalTicket'][i];document.getElementById(id)?.addEventListener('click',()=>show(next));});
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')show('intro');});
+show('intro');
+</script>
+</body>
+</html>
